@@ -298,8 +298,8 @@ const LCK='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx
 const STG=[['mA'],['mC'],['mD']].map(a=>a.map(id=>document.getElementById(id)));
 const stSlides=k=>STG[k-1].flatMap(sh=>sh._sc);
 const stFin=k=>done.has(stSlides(k).slice(-1)[0]);
-/* Tahap 3 (Kasus Akhir) selalu terbuka; hanya Tahap 2 yang menunggu Tahap 1 */
-const OPEN_STAGES=[3];
+/* semua tahap selalu terbuka; hapus nomor tahap dari daftar ini untuk menguncinya lagi */
+const OPEN_STAGES=[2,3];
 const stLocked=k=>k>1&&!OPEN_STAGES.includes(k)&&!stFin(k-1)&&!stSlides(k).some(x=>done.has(x));
 function nextStage(){ for(let k=1;k<=3;k++) if(!stLocked(k)&&!stFin(k)) return k; return 1; }
 function stageGo(k){ if(stLocked(k)){ sfx.bad(); toast('Tahap ini terkunci. Selesaikan Tahap '+(k-1)+' dulu.'); return; }
