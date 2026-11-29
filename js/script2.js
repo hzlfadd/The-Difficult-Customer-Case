@@ -81,7 +81,7 @@ function save(){ try{ localStorage.setItem(LS,JSON.stringify({v:1,done:[...done]
 function restore(){ let d=null; try{ d=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){}
   if(!d||d.v!==1||!Array.isArray(d.done)) return;
   const st=new Set(d.done.filter(n=>Number.isInteger(n)&&n>=0&&n<N)); let u=0; while(u<N-1&&st.has(u)) u++;
-  [...st].forEach(n=>{ if(n<u||(n===u&&u===N-1)||slides[n].closest('#mC')){ done.add(n); slides[n].classList.add('done'); entered.add(n); } });
+  [...st].forEach(n=>{ if(n<u||(n===u&&u===N-1)||slides[n].closest('#mC,#mD')){ done.add(n); slides[n].classList.add('done'); entered.add(n); } });
   unlocked=u; for(let k=0;k<=u;k++) reveal(k);
   shells.forEach(sh=>{ const j=sh._sc.find(x=>!done.has(x)); setPos(sh,(j!==undefined&&j<=unlocked)?j:sh._sc[0]); }); }
 function reveal(k){ const sh=shellOf(k); (sh||slides[k]).hidden=false; }
@@ -298,10 +298,12 @@ const LCK='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx
 const STG=[['mA'],['mC'],['mD']].map(a=>a.map(id=>document.getElementById(id)));
 const stSlides=k=>STG[k-1].flatMap(sh=>sh._sc);
 const stFin=k=>done.has(stSlides(k).slice(-1)[0]);
-const stLocked=k=>k>1&&!stFin(k-1)&&!stSlides(k).some(x=>done.has(x));
+/* Tahap 3 (Kasus Akhir) selalu terbuka; hanya Tahap 2 yang menunggu Tahap 1 */
+const OPEN_STAGES=[3];
+const stLocked=k=>k>1&&!OPEN_STAGES.includes(k)&&!stFin(k-1)&&!stSlides(k).some(x=>done.has(x));
 function nextStage(){ for(let k=1;k<=3;k++) if(!stLocked(k)&&!stFin(k)) return k; return 1; }
 function stageGo(k){ if(stLocked(k)){ sfx.bad(); toast('Tahap ini terkunci. Selesaikan Tahap '+(k-1)+' dulu.'); return; }
-  sfx.click(); complete(MENU); const sl=stSlides(k); const j=sl.find(x=>!done.has(x)); const t=j===undefined?sl[0]:j; if(k===2&&window.PKI){ goto(done.has(sl[0])&&!stFin(2)?window.PKI:sl[0],true); return; } goto(Math.min(t,unlocked),false); }
+  sfx.click(); complete(MENU); const sl=stSlides(k); const j=sl.find(x=>!done.has(x)); const t=j===undefined?sl[0]:j; if(k===2&&window.PKI){ goto(done.has(sl[0])&&!stFin(2)?window.PKI:sl[0],true); return; } if(OPEN_STAGES.includes(k)){ goto(t,true); return; } goto(Math.min(t,unlocked),false); }
 function updateStage(){ $$('.stage').forEach((b,j)=>{ const k=j+1, sl=stSlides(k), c=sl.filter(x=>done.has(x)).length, lock=stLocked(k), st=$('.st',b);
   b.classList.toggle('locked',lock); if(lock) b.setAttribute('aria-disabled','true'); else b.removeAttribute('aria-disabled');
   st.innerHTML=lock?LCK+'Selesaikan Tahap '+(k-1):CHK+(stFin(k)?'Selesai':(c?'Dilanjutkan · '+c+' dari '+sl.length+' slide':'Terbuka')); }); }
